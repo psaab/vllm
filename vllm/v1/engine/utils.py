@@ -528,7 +528,7 @@ class CoreEngineActorManager:
                 f"Zero or multiple node IP keys found in node resources: {node_ip_keys}"
             )
             node_ip_key = node_ip_keys[0]
-            node_ip = node_ip_key.split(":")[1]
+            node_ip = node_ip_key.split(":", 1)[1]
 
             n_device_on_node = int(node_resources.get(device_str, 0))
             if pack_strategy == "span" and n_device_on_node != 0:
