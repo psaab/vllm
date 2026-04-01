@@ -20,6 +20,7 @@ from vllm.distributed.kv_transfer.kv_connector.v1.base import (
 from vllm.v1.attention.backend import AttentionMetadata
 from vllm.v1.core.sched.output import SchedulerOutput
 from vllm.v1.outputs import KVConnectorOutput
+from vllm.utils.network_utils import join_host_port
 from vllm.v1.request import RequestStatus
 from vllm.v1.utils import ConstantList
 
@@ -456,7 +457,7 @@ class LMCacheMPConnector(KVConnectorBase_V1):
             )
         )
 
-        server_url = f"{server_host}:{server_port}"
+        server_url = join_host_port(server_host, int(server_port))
         zmq_context = zmq.Context.instance()
         if self.role == KVConnectorRole.SCHEDULER:
             self.scheduler_adapter = create_scheduler_adapter(

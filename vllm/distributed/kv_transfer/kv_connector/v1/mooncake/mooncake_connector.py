@@ -41,7 +41,12 @@ from vllm.distributed.parallel_state import (
 )
 from vllm.forward_context import ForwardContext
 from vllm.logger import init_logger
-from vllm.utils.network_utils import get_ip, make_zmq_path, make_zmq_socket
+from vllm.utils.network_utils import (
+    get_ip,
+    join_host_port,
+    make_zmq_path,
+    make_zmq_socket,
+)
 from vllm.v1.attention.backend import AttentionMetadata
 from vllm.v1.attention.backends.utils import get_kv_cache_layout
 from vllm.v1.core.sched.output import SchedulerOutput
@@ -1006,7 +1011,7 @@ class MooncakeConnectorWorker:
             ]
 
             if src_ptrs:
-                remote_session = f"{meta.remote_hostname}:{meta.remote_port}"
+                remote_session = join_host_port(meta.remote_hostname, meta.remote_port)
                 ret_value = await self.sender_loop.run_in_executor(
                     self._sender_executor,
                     self._send_blocks,
@@ -1072,7 +1077,7 @@ class MooncakeConnectorWorker:
         lengths = []
         err_reqs: list[ReqId] = []
         err_msg: str | None = None
-        remote_session = f"{agent_meta.remote_hostname}:{agent_meta.remote_port}"
+        remote_session = join_host_port(agent_meta.remote_hostname, agent_meta.remote_port)
 
         for d_req_id, send_meta in ready_reqs:
             _, remote_block_ids = agent_meta.req_blocks[d_req_id]
