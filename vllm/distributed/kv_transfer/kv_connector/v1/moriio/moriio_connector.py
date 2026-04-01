@@ -53,6 +53,8 @@ from vllm.forward_context import ForwardContext
 from vllm.logger import init_logger
 from vllm.utils.network_utils import (
     get_ip,
+    get_tcp_uri,
+    join_host_port,
     make_zmq_path,
     make_zmq_socket,
 )
@@ -642,10 +644,10 @@ class MoRIIOConnectorWorker:
 
         self.zmq_context = zmq.Context()
         self.metadata_address = (
-            f"{self.moriio_config.local_ip}:{self.moriio_config.local_ping_port}"
+            join_host_port(self.moriio_config.local_ip, self.moriio_config.local_ping_port)
         )
         self.request_address = (
-            f"{self.moriio_config.local_ip}:{self.moriio_config.http_port}"
+            join_host_port(self.moriio_config.local_ip, self.moriio_config.http_port)
         )
 
         self.moriio_engine = None
@@ -655,7 +657,7 @@ class MoRIIOConnectorWorker:
 
         role = "producer" if self.is_producer else "consumer"
         engine_suffix = (
-            f"{self.moriio_config.local_ip}:{self.moriio_config.handshake_port}:"
+            f"{join_host_port(self.moriio_config.local_ip, self.moriio_config.handshake_port)}:"
             f"tp{self.tp_rank}:dp{self.dp_rank}"
         )
         self.moriio_engine = IOEngine(
@@ -852,7 +854,7 @@ class MoRIIOConnectorWorker:
         retry_count = 0
         index = 1
         with zmq_context.socket(zmq.DEALER) as sock:
-            sock.connect(f"tcp://{self.proxy_ip}:{self.proxy_ping_port}")
+            sock.connect(get_tcp_uri(self.proxy_ip, self.proxy_ping_port))
 
             while True:
                 try:
@@ -1278,7 +1280,7 @@ class MoRIIOConnectorWorker:
         for req_id, meta in metadata.reqs_to_save.items():
             # we only need to check if dp0 in rank
             remote_engine_id = (
-                str(meta.remote_host) + ":" + str(meta.remote_handshake_port)
+                join_host_port(str(meta.remote_host), int(meta.remote_handshake_port))
             )
 
             meta.remote_engine_id = remote_engine_id
@@ -1331,7 +1333,7 @@ class MoRIIOConnectorWorker:
 
         for req_id, meta in metadata.reqs_to_recv.items():
             remote_engine_id = (
-                str(meta.remote_host) + ":" + str(meta.remote_handshake_port)
+                join_host_port(str(meta.remote_host), int(meta.remote_handshake_port))
             )
             meta.remote_engine_id = remote_engine_id
             dp0_remote_engine_id = self.get_engine_name_with_dp(remote_engine_id, 0)
