@@ -17,6 +17,7 @@ from vllm.distributed.kv_transfer.kv_connector.v1.p2p.p2p_nccl_engine import (
     P2pNcclEngine,
 )
 from vllm.distributed.parallel_state import get_world_group
+from vllm.utils.network_utils import join_host_port
 from vllm.logger import init_logger
 from vllm.model_executor.layers.attention.mla_attention import MLACommonMetadata
 from vllm.v1.attention.backend import AttentionMetadata
@@ -203,7 +204,7 @@ class P2pNcclConnector(KVConnectorBase_V1):
         for request in metadata.requests:
             request_id = request.request_id
             ip, port = self.parse_request_id(request_id, False)
-            remote_address = ip + ":" + str(port + self._rank)
+            remote_address = join_host_port(ip, port + self._rank)
             for layer_name in forward_context.no_compile_layers:
                 layer = forward_context.no_compile_layers[layer_name]
 
@@ -299,7 +300,7 @@ class P2pNcclConnector(KVConnectorBase_V1):
         for request in connector_metadata.requests:
             request_id = request.request_id
             ip, port = self.parse_request_id(request_id, True)
-            remote_address = ip + ":" + str(port + self._rank)
+            remote_address = join_host_port(ip, port + self._rank)
 
             kv_cache = extract_kv_from_layer(kv_layer, request.block_ids)
             self.p2p_nccl_engine.send_tensor(
@@ -503,9 +504,9 @@ class P2pNcclConnector(KVConnectorBase_V1):
     def parse_request_id(request_id: str, is_prefill=True) -> tuple[str, int]:
         # Regular expression to match the string hostname and integer port
         if is_prefill:
-            pattern = r"___decode_addr_(.*):(\d+)"
+            pattern = r"___decode_addr_\[?([^\]]*)\]?:(\d+)"
         else:
-            pattern = r"___prefill_addr_(.*):(\d+)___"
+            pattern = r"___prefill_addr_\[?([^\]]*)\]?:(\d+)___"
 
         # Use re.search to find the pattern in the request_id
         match = re.search(pattern, request_id)

@@ -26,7 +26,12 @@ from vllm.distributed.device_communicators.pynccl_wrapper import (
 from vllm.distributed.kv_transfer.kv_connector.v1.p2p.tensor_memory_pool import (  # noqa: E501
     TensorMemoryPool,
 )
-from vllm.utils.network_utils import get_ip
+from vllm.utils.network_utils import (
+    get_ip,
+    get_tcp_uri,
+    is_valid_ipv6_address,
+    join_host_port,
+)
 from vllm.utils.torch_utils import current_stream
 
 logger = logging.getLogger(__name__)
@@ -95,7 +100,7 @@ class P2pNcclEngine:
         self._port = port
 
         # Each card corresponds to a ZMQ address.
-        self.zmq_address = f"{self._hostname}:{self._port}"
+        self.zmq_address = join_host_port(self._hostname, self._port)
 
         # If `proxy_ip` or `proxy_port` is `""`,
         # then the ping thread will not be enabled.
@@ -105,7 +110,7 @@ class P2pNcclEngine:
             self.proxy_address = ""
             self.http_address = ""
         else:
-            self.proxy_address = proxy_ip + ":" + proxy_port
+            self.proxy_address = join_host_port(proxy_ip, int(proxy_port))
             # the `http_port` must be consistent with the port of OpenAI.
             http_port = self.config.get_from_extra_config("http_port", None)
             if http_port is None:
@@ -120,11 +125,13 @@ class P2pNcclEngine:
                     "kv_connector_extra_config.http_port is required. "
                     f"Example: {example}"
                 )
-            self.http_address = f"{self._hostname}:{http_port}"
+            self.http_address = join_host_port(self._hostname, int(http_port))
 
         self.context = zmq.Context()
         self.router_socket = self.context.socket(zmq.ROUTER)
-        self.router_socket.bind(f"tcp://{self.zmq_address}")
+        if is_valid_ipv6_address(self._hostname):
+            self.router_socket.setsockopt(zmq.IPV6, 1)
+        self.router_socket.bind(get_tcp_uri(self._hostname, self._port))
 
         self.poller = zmq.Poller()
         self.poller.register(self.router_socket, zmq.POLLIN)
