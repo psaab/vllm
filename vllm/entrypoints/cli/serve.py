@@ -16,7 +16,7 @@ from vllm.entrypoints.utils import VLLM_SUBCMD_PARSER_EPILOG
 from vllm.logger import init_logger
 from vllm.usage.usage_lib import UsageContext
 from vllm.utils.argparse_utils import FlexibleArgumentParser
-from vllm.utils.network_utils import get_tcp_uri
+from vllm.utils.network_utils import get_tcp_uri, join_host_port
 from vllm.v1.engine.utils import CoreEngineProcManager, launch_core_engines
 from vllm.v1.executor import Executor
 from vllm.v1.executor.multiproc_executor import MultiprocExecutor
@@ -182,7 +182,7 @@ def run_headless(args: argparse.Namespace):
 
         # Run headless workers (for multi-node PP/TP).
         host = parallel_config.master_addr
-        head_node_address = f"{host}:{parallel_config.master_port}"
+        head_node_address = join_host_port(host, parallel_config.master_port)
         logger.info(
             "Launching vLLM (v%s) headless multiproc executor, "
             "with head node address %s for torch.distributed process group.",

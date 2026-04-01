@@ -43,6 +43,7 @@ from vllm.entrypoints.utils import log_version_and_model
 from vllm.logger import init_logger
 from vllm.usage.usage_lib import UsageContext
 from vllm.utils.argparse_utils import FlexibleArgumentParser
+from vllm.utils.network_utils import join_host_port
 from vllm.v1.engine.async_llm import AsyncLLM
 from vllm.version import __version__ as VLLM_VERSION
 
@@ -105,7 +106,7 @@ async def serve_grpc(args: argparse.Namespace):
 
     # Bind to address
     host = args.host or "0.0.0.0"
-    address = f"{host}:{args.port}"
+    address = join_host_port(host, args.port)
     server.add_insecure_port(address)
 
     try:
@@ -162,7 +163,7 @@ def main():
     parser.add_argument(
         "--host",
         type=str,
-        default="0.0.0.0",
+        default=None,
         help="Host to bind gRPC server to",
     )
     parser.add_argument(
