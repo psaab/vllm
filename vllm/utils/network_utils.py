@@ -5,7 +5,6 @@ import ipaddress
 import os
 import socket
 import sys
-import warnings
 from collections.abc import (
     Iterator,
     Sequence,
@@ -63,13 +62,10 @@ def get_ip() -> str:
     except Exception:
         pass
 
-    warnings.warn(
-        "Failed to get the IP address, using 0.0.0.0 by default."
-        "The value can be set by the environment variable"
-        " VLLM_HOST_IP or HOST_IP.",
-        stacklevel=2,
+    raise RuntimeError(
+        "Failed to determine the IP address. "
+        "Please set the VLLM_HOST_IP environment variable explicitly."
     )
-    return "0.0.0.0"
 
 
 def test_loopback_bind(address: str, family: int) -> bool:
@@ -106,6 +102,13 @@ def is_valid_ipv6_address(address: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def get_socket_family(host: str) -> socket.AddressFamily:
+    """Return AF_INET6 if host is an IPv6 address, AF_INET otherwise."""
+    if is_valid_ipv6_address(host):
+        return socket.AF_INET6
+    return socket.AF_INET
 
 
 def split_host_port(host_port: str) -> tuple[str, int]:
