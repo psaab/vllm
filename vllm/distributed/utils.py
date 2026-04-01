@@ -30,7 +30,7 @@ from torch.distributed.rendezvous import rendezvous
 
 import vllm.envs as envs
 from vllm.logger import init_logger
-from vllm.utils.network_utils import get_tcp_uri
+from vllm.utils.network_utils import get_socket_family, get_tcp_uri
 from vllm.utils.system_utils import suppress_stdout
 
 logger = init_logger(__name__)
@@ -459,7 +459,7 @@ class StatelessProcessGroup:
         """  # noqa
         launch_server = rank == 0
         if launch_server and listen_socket is None:
-            listen_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            listen_socket = socket.socket(get_socket_family(host), socket.SOCK_STREAM)
             listen_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             listen_socket.bind((host, port))
             listen_socket.listen()

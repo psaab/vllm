@@ -15,7 +15,7 @@ import vllm.envs as envs
 from vllm.config.utils import config
 from vllm.logger import init_logger
 from vllm.platforms import current_platform
-from vllm.utils.network_utils import get_open_ports_list
+from vllm.utils.network_utils import get_open_ports_list, get_socket_family
 
 if TYPE_CHECKING:
     from ray.runtime_env import RuntimeEnv
@@ -471,7 +471,7 @@ class ParallelConfig:
 
         key = "dp_master_port"
         if self.data_parallel_rank == 0:
-            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s = socket.socket(get_socket_family(self.data_parallel_master_ip), socket.SOCK_STREAM)
             s.bind((self.data_parallel_master_ip, 0))
             s.listen()
             port = s.getsockname()[1]

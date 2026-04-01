@@ -22,6 +22,7 @@ from vllm.distributed.utils import (
 )
 from vllm.logger import init_logger
 from vllm.utils.import_utils import resolve_obj_by_qualname
+from vllm.utils.network_utils import get_socket_family
 
 logger = init_logger(__name__)
 
@@ -41,7 +42,7 @@ def _allocate_group_ports(
     socks: list[socket.socket] = []
     ports: list[int] = []
     for _ in range(3):
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s = socket.socket(get_socket_family(host), socket.SOCK_STREAM)
         s.bind((host, 0))
         s.listen()
         socks.append(s)
@@ -76,10 +77,13 @@ class StatelessGroupCoordinator(GroupCoordinator):
         coord_store: Store,
         use_message_queue_broadcaster: bool = False,
         group_name: str | None = None,
-        host: str = "127.0.0.1",
+        host: str = "",
         global_rank: int = 0,
         global_world_size: int = 1,
     ):
+        if not host:
+            from vllm.utils.network_utils import get_loopback_ip
+            host = get_loopback_ip()
         group_name = group_name or "anonymous"
         self.unique_name = _get_unique_name(group_name)
         _register_group(self)
